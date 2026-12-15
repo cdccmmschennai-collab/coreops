@@ -2,6 +2,7 @@
 
   GET    /attendance                       list (RBAC-scoped) + filters/pagination
   POST   /attendance                       create (admin)
+  GET    /attendance/export.xlsx           the caller's own month as .xlsx
   GET    /attendance/{id}                   read (RBAC-scoped)
   PATCH  /attendance/{id}                   update (admin)
   DELETE /attendance/{id}                   delete (admin)
@@ -12,11 +13,12 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_role
-from app.modules.attendance import bulk_apply, service
+from app.modules.attendance import bulk_apply, export, service
 from app.modules.attendance.models import AttendanceStatus
 from app.modules.attendance.schemas import (
     AttendanceBulkApply,
@@ -30,6 +32,8 @@ from app.modules.attendance.schemas import (
     AttendanceUpdate,
 )
 from app.modules.users.models import User
+
+XLSX_MEDIA = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 router = APIRouter(prefix="/attendance", tags=["attendance"])
 employee_router = APIRouter(prefix="/employees", tags=["attendance"])
@@ -112,6 +116,22 @@ def bulk_apply_attendance(
     false applies with partial success. Per-pair outcomes in `results`."""
     return AttendanceBulkApplyResult.model_validate(
         bulk_apply.bulk_apply(db, admin, body)
+    )
+
+
+# Declared before `/{record_id}`, which would otherwise claim this path.
+@router.get("/export.xlsx")
+def export_my_attendance(
+    month: date = Query(..., description="Any date inside the month to export."),
+    current: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
+    """The caller's own punches and attendance for one month (Calendar tab)."""
+    buf, filename = export.export_month(db, current, month)
+    return StreamingResponse(
+        buf,
+        media_type=XLSX_MEDIA,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

@@ -1,4 +1,6 @@
 import { api } from "@/lib/api-client";
+import { getToken } from "@/lib/auth-storage";
+import { env } from "@/lib/env";
 
 import type {
   Attendance,
@@ -40,3 +42,31 @@ export const attendanceApi = {
   bulkApply: (body: AttendanceBulkApplyBody) =>
     api.post<AttendanceBulkApplyResult>("/attendance/bulk-apply", body),
 };
+
+/**
+ * Download the signed-in user's own month as .xlsx (`month` is `YYYY-MM-01`).
+ *
+ * Plain `fetch` rather than `api.get` because it needs the blob and the
+ * Content-Disposition filename - the same shape as the other CoreOps exports.
+ * The server names the employee from the token, so none is sent here.
+ */
+export async function downloadMyAttendanceXlsx(month: string): Promise<void> {
+  const res = await fetch(
+    `${env.apiBaseUrl}/attendance/export.xlsx?month=${encodeURIComponent(month)}`,
+    {
+      headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) throw new Error(`Export failed (${res.status})`);
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "ATTENDANCE.xlsx";
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

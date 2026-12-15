@@ -10,9 +10,17 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
 
+# 40 connections in total, matching the 40 threads FastAPI runs sync endpoints
+# on. With fewer, a burst can fill every thread with requests WAITING for a
+# connection while the requests HOLDING one wait for a thread: the API then
+# freezes until the 30s pool timeout and some requests fail.
+# This is PER PROCESS. Postgres allows 100 by default, so raise max_connections
+# before running more than two API processes.
 engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
+    pool_size=10,
+    max_overflow=30,
     future=True,
 )
 

@@ -25,7 +25,9 @@ import { AttendanceCalendar } from "./attendance-calendar";
 import { AttendanceKpis } from "./attendance-kpis";
 import { AttendanceRecords } from "./attendance-records";
 import { CorrectionsPreview } from "./corrections-preview";
-import { businessMonthKey, normalizeMonthKey } from "../selected-month";
+import { ExportAnnouncement, useExportAnnouncement } from "./export-announcement";
+import { downloadMyAttendanceXlsx } from "../api";
+import { businessMonthKey, monthKeyLabel, normalizeMonthKey } from "../selected-month";
 import { attendanceTabs, resolveTab, type TabKey } from "../tabs";
 
 export function AttendanceView() {
@@ -77,12 +79,49 @@ export function AttendanceView() {
   };
   const tab = resolveTab(rawTab, tabOptions);
 
+  // Export belongs to the Calendar tab only: it downloads the month on screen,
+  // and the other tabs have no such month to download.
+  const canExport = tab === "calendar" && Boolean(employeeId);
+  // Month keys are YYYY-MM-01, so plain string order is date order.
+  const isFutureMonth = month > currentMonth;
+  const [exporting, setExporting] = React.useState(false);
+  const [announceExport, dismissAnnouncement] = useExportAnnouncement(
+    employeeId,
+    canExport && !isFutureMonth && !leaveDialogOpen,
+  );
+
+  async function onExport() {
+    dismissAnnouncement(); // they have found it
+    setExporting(true);
+    try {
+      await downloadMyAttendanceXlsx(month);
+    } catch {
+      toast.error("Could not export your attendance. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const actions = (
     <>
-      <Button variant="secondary" onClick={() => toast.info("Export - coming soon")}>
-        <Download className="h-4 w-4" />
-        Export
-      </Button>
+      {canExport && (
+        <ExportAnnouncement open={announceExport} onDismiss={dismissAnnouncement}>
+          <Button
+            variant="secondary"
+            onClick={() => void onExport()}
+            disabled={exporting || isFutureMonth}
+            loading={exporting}
+            title={
+              isFutureMonth
+                ? "There is no attendance to export for a future month."
+                : `Export ${monthKeyLabel(month)}`
+            }
+          >
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+        </ExportAnnouncement>
+      )}
       {canRequestLeave && (
         <Button variant="secondary" onClick={() => setLeaveDialogOpen(true)}>
           <CalendarOff className="h-4 w-4" />
