@@ -19,6 +19,9 @@ python-multipart==0.0.12
 # Excel import
 openpyxl==3.1.5
 
+# Holiday artwork - decodes uploads to prove they are real pictures
+Pillow==12.1.1
+
 # Tests
 pytest==8.3.3
 httpx==0.27.2

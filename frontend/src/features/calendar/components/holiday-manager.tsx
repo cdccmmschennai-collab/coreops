@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDays, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -19,19 +19,27 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { can } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
-import { useCalendarEvents, useCreateCalendarEvent, useDeleteCalendarEvent } from "../hooks";
+import {
+  useCalendarEvents,
+  useCreateCalendarEvent,
+  useDeleteCalendarEvent,
+  useHolidayPictures,
+} from "../hooks";
 import {
   EVENT_TYPE_BADGE,
   EVENT_TYPE_LABEL,
   SELECTABLE_EVENT_TYPES,
+  isOffEvent,
+  type CalendarEvent,
   type CalendarEventType,
 } from "../types";
+import { HolidayPictureDialog } from "./holiday-picture-dialog";
 
-/** Returns ISO strings for the current year (± 6 months window). */
+/** This year and the next, so January's holidays can be set up in December. */
 function yearWindow() {
   const now = new Date();
   const from = new Date(now.getFullYear(), 0, 1);
-  const to = new Date(now.getFullYear(), 11, 31);
+  const to = new Date(now.getFullYear() + 1, 11, 31);
   return {
     from: from.toISOString().slice(0, 10),
     to: to.toISOString().slice(0, 10),
@@ -53,7 +61,7 @@ export function HolidayManager() {
   const canManage = can(role, "calendar.manage");
   const { from, to } = yearWindow();
 
-  const query = useCalendarEvents({ from, to, limit: 100 });
+  const query = useCalendarEvents({ from, to, limit: 366 });
   const createMutation = useCreateCalendarEvent();
   const deleteMutation = useDeleteCalendarEvent();
 
@@ -61,8 +69,10 @@ export function HolidayManager() {
   const [title, setTitle] = React.useState("");
   const [type, setType] = React.useState<CalendarEventType>("holiday");
   const [adding, setAdding] = React.useState(false);
+  const [pictureFor, setPictureFor] = React.useState<CalendarEvent | null>(null);
 
   const events = query.data?.items ?? [];
+  const pictures = useHolidayPictures(events);
   const upcoming = events.filter((e) => e.event_date >= new Date().toISOString().slice(0, 10));
   const past = events.filter((e) => e.event_date < new Date().toISOString().slice(0, 10));
 
@@ -157,7 +167,7 @@ export function HolidayManager() {
         <CardHeader className="border-b border-border p-4">
           <CardTitle className="text-base flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-violet-600" />
-            Upcoming - {new Date().getFullYear()}
+            Upcoming
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -194,6 +204,18 @@ export function HolidayManager() {
                     >
                       {EVENT_TYPE_LABEL[ev.event_type]}
                     </span>
+                    {canManage && isOffEvent(ev.event_type) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-muted-foreground"
+                        onClick={() => setPictureFor(ev)}
+                        aria-label={`${ev.artwork ? "Change" : "Add"} picture for ${ev.title}`}
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        {ev.artwork ? "Change picture" : "Add picture"}
+                      </Button>
+                    )}
                     {canManage && (
                       <Button
                         variant="ghost"
@@ -246,6 +268,18 @@ export function HolidayManager() {
                       >
                         {EVENT_TYPE_LABEL[ev.event_type]}
                       </span>
+                      {canManage && isOffEvent(ev.event_type) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-muted-foreground"
+                          onClick={() => setPictureFor(ev)}
+                          aria-label={`${ev.artwork ? "Change" : "Add"} picture for ${ev.title}`}
+                        >
+                          <ImagePlus className="h-3.5 w-3.5" />
+                          {ev.artwork ? "Change picture" : "Add picture"}
+                        </Button>
+                      )}
                       {canManage && (
                         <Button
                           variant="ghost"
@@ -264,6 +298,14 @@ export function HolidayManager() {
             </ul>
           </CardContent>
         </Card>
+      )}
+
+      {pictureFor && (
+        <HolidayPictureDialog
+          event={pictureFor}
+          current={pictureFor.artwork ? pictures.get(pictureFor.id) : undefined}
+          onClose={() => setPictureFor(null)}
+        />
       )}
     </div>
   );

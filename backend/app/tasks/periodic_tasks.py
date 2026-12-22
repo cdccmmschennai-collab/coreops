@@ -8,10 +8,12 @@ from __future__ import annotations
 from app.core.celery_app import (
     AUTO_REPORT_GENERATION_TASK,
     DAILY_REPORT_REMINDER_TASK,
+    HOLIDAY_ARTWORK_CLEANUP_TASK,
     LEAVE_BALANCE_NOTICE_TASK,
     celery_app,
     schedule_settings,
 )
+from app.modules.calendar.service import delete_expired_artwork
 from app.modules.work_reports.auto_reports import (
     generate_auto_leave_reports,
     generate_auto_reports,
@@ -79,3 +81,9 @@ def generate_automatic_reports() -> dict:
         "leave_skipped_existing": leave.skipped_existing,
         "leave_failed": leave.failed,
     }
+
+
+@celery_app.task(name=HOLIDAY_ARTWORK_CLEANUP_TASK)
+def delete_expired_holiday_artwork() -> dict:
+    """Remove the pictures of holidays that are long past; the holidays stay."""
+    return {"deleted": delete_expired_artwork()}

@@ -5,6 +5,17 @@ export type CalendarEventType =
   | "working_day"
   | "event";
 
+/** Describes a holiday's picture; the bytes are fetched separately. */
+export interface CalendarEventArtwork {
+  content_type: string;
+  byte_size: number;
+  width: number;
+  height: number;
+  is_animated: boolean;
+  /** Changes whenever the picture does. */
+  sha256: string;
+}
+
 export interface CalendarEvent {
   id: string;
   event_date: string;
@@ -14,6 +25,7 @@ export interface CalendarEvent {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  artwork: CalendarEventArtwork | null;
 }
 
 export interface CalendarEventPage {

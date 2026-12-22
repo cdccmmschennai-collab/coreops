@@ -125,6 +125,17 @@ class Settings(BaseSettings):
     # mappings always win. Names are never used for matching.
     BIOMETRIC_EXACT_CODE_MATCH_ENABLED: bool = True
 
+    # --- Holiday artwork (migration 0092) ------------------------------------
+    # Largest picture or GIF a holiday may carry, in bytes, and the longest side
+    # in pixels. A reverse proxy in front of the API must allow a slightly
+    # larger body than this (nginx: client_max_body_size, default 1m).
+    HOLIDAY_ARTWORK_MAX_BYTES: int = 1024 * 1024
+    HOLIDAY_ARTWORK_MAX_DIMENSION: int = 2000
+    # Full calendar months a picture is kept after its holiday's month; the
+    # nightly clean-up removes it on the 1st of the month after that. With 2,
+    # a 25 December picture goes on 1 March. The holiday itself is never touched.
+    HOLIDAY_ARTWORK_KEEP_MONTHS: int = 2
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

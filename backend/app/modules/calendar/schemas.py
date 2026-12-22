@@ -28,6 +28,20 @@ class CalendarEventUpdate(BaseModel):
     description: Optional[str] = None
 
 
+class CalendarEventArtworkOut(BaseModel):
+    """Describes the picture; its bytes come from GET /calendar-events/{id}/artwork."""
+
+    content_type: str
+    byte_size: int
+    width: int
+    height: int
+    is_animated: bool
+    # Changes whenever the picture does, so a client can use it as a cache key.
+    sha256: str
+
+    model_config = {"from_attributes": True}
+
+
 class CalendarEventOut(BaseModel):
     id: uuid.UUID
     event_date: date
@@ -37,6 +51,7 @@ class CalendarEventOut(BaseModel):
     created_by: Optional[uuid.UUID]
     created_at: datetime
     updated_at: datetime
+    artwork: Optional[CalendarEventArtworkOut] = None
 
     model_config = {"from_attributes": True}
 

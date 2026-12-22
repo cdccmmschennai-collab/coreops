@@ -43,6 +43,9 @@ AUTO_REPORT_GENERATION_TASK = "coreops.work_reports.generate_auto_reports"
 # it is fired on demand by app.notifications.email_dispatch.enqueue_email, so it
 # appears in `include` below but never in the beat schedule.
 EMAIL_SEND_TASK = "coreops.notifications.send_email"
+# Removes holiday pictures once their holiday is long past
+# (app/modules/calendar/service.py::delete_expired_artwork).
+HOLIDAY_ARTWORK_CLEANUP_TASK = "coreops.calendar.delete_expired_artwork"
 
 
 class ScheduleSettings(BaseSettings):
@@ -77,6 +80,13 @@ class ScheduleSettings(BaseSettings):
     AUTO_REPORT_HOUR: int = 1
     AUTO_REPORT_MINUTE: int = 0
     AUTO_REPORT_LOOKBACK_DAYS: int = 7
+
+    # Nightly clean-up of old holiday pictures. Daily rather than monthly for
+    # the usual reason: it only deletes what is already expired, so a run that
+    # was missed is simply caught up by the next one.
+    HOLIDAY_ARTWORK_CLEANUP_ENABLED: bool = True
+    HOLIDAY_ARTWORK_CLEANUP_HOUR: int = 2
+    HOLIDAY_ARTWORK_CLEANUP_MINUTE: int = 30
 
 
 schedule_settings = ScheduleSettings()
@@ -121,6 +131,15 @@ def _build_schedule() -> dict:
             "schedule": crontab(
                 hour=schedule_settings.AUTO_REPORT_HOUR,
                 minute=schedule_settings.AUTO_REPORT_MINUTE,
+            ),
+        }
+
+    if schedule_settings.HOLIDAY_ARTWORK_CLEANUP_ENABLED:
+        schedule["holiday-artwork-cleanup"] = {
+            "task": HOLIDAY_ARTWORK_CLEANUP_TASK,
+            "schedule": crontab(
+                hour=schedule_settings.HOLIDAY_ARTWORK_CLEANUP_HOUR,
+                minute=schedule_settings.HOLIDAY_ARTWORK_CLEANUP_MINUTE,
             ),
         }
 

@@ -19,7 +19,11 @@ import {
 import { useDailySummary } from "@/features/biometric/hooks";
 import { formatISTTime } from "@/features/biometric/mapping-format";
 import type { DailySummary } from "@/features/biometric/types";
-import { useCalendarEvents } from "@/features/calendar/hooks";
+import {
+  HolidayPicture,
+  PICTURE_TEXT_SHADOW,
+} from "@/features/calendar/components/holiday-picture";
+import { useCalendarEvents, useHolidayPictures } from "@/features/calendar/hooks";
 
 import { calendarDayMaps, resolveAttendanceDay } from "../day-status";
 import { useAttendanceList } from "../hooks";
@@ -170,6 +174,11 @@ export function AttendanceCalendar({
   });
 
   const eventsQuery = useCalendarEvents({ from, to, limit: 100 });
+  const events = eventsQuery.data?.items ?? [];
+  const pictures = useHolidayPictures(events);
+  const pictureByDate = new Map(
+    events.map((ev) => [ev.event_date, pictures.get(ev.id)] as const).filter(([, src]) => src),
+  );
 
   // Biometric first-punch / last-punch for the same window. Observation only:
   // it is shown beside the official record and never replaces its status.
@@ -314,6 +323,10 @@ export function AttendanceCalendar({
                 const resolved = statusFor(iso);
                 const s = resolved ? STATUS[resolved.key] : null;
                 const isToday = iso === todayIso;
+                // Decoration only, and only while the day really reads Holiday:
+                // a day someone worked keeps its normal status cell.
+                const picture =
+                  resolved?.key === "holiday" ? pictureByDate.get(iso) : undefined;
                 return (
                   <button
                     key={i}
@@ -331,23 +344,41 @@ export function AttendanceCalendar({
                       // caret already does the work of connecting the two.
                       iso === selected?.iso &&
                         "relative z-10 ring-2 ring-inset ring-primary/70",
+                      picture && cn("group relative overflow-hidden", PICTURE_TEXT_SHADOW),
                     )}
                   >
-                    <div className="flex items-center gap-1.5">
+                    {picture && (
+                      <HolidayPicture src={picture} selected={iso === selected?.iso} />
+                    )}
+                    <div className={cn("flex items-center gap-1.5", picture && "relative")}>
                       <span
                         className={cn(
                           "tabular text-[13px]",
                           isToday ? "font-bold text-primary" : cn("font-medium", s?.text ?? "text-foreground"),
+                          picture && "text-white",
                         )}
                       >
                         {day}
                       </span>
                       {isToday && (
-                        <span className="text-[9px] font-bold tracking-wider text-primary">TODAY</span>
+                        <span
+                          className={cn(
+                            "text-[9px] font-bold tracking-wider text-primary",
+                            picture && "text-white",
+                          )}
+                        >
+                          TODAY
+                        </span>
                       )}
                     </div>
                     {holidayTitle && !workingTitle && !record && (
-                      <p className="mt-1 text-[10px] font-medium text-violet-700 leading-tight line-clamp-2">
+                      <p
+                        className={cn(
+                          "mt-1 text-[10px] font-medium text-violet-700 leading-tight line-clamp-2",
+                          // Down beside the status, so the picture stays clear.
+                          picture && "relative mt-auto text-white",
+                        )}
+                      >
                         {holidayTitle}
                       </p>
                     )}
@@ -364,7 +395,12 @@ export function AttendanceCalendar({
                         alone, so a permission changes no day's classification. */}
                     {s && (
                       <div
-                        className={cn("mt-auto flex items-center gap-1.5 text-[11px] font-medium", s.text)}
+                        className={cn(
+                          "mt-auto flex items-center gap-1.5 text-[11px] font-medium",
+                          s.text,
+                          picture && "relative text-white",
+                          picture && !record && "mt-1",
+                        )}
                         // Same indicator either way - the day IS Present, and a
                         // second Present style would suggest two kinds of it.
                         // The provenance is stated on hover instead, because a
@@ -376,7 +412,9 @@ export function AttendanceCalendar({
                             : undefined
                         }
                       >
-                        <span className={cn("h-1.5 w-1.5 rounded-full", s.dot)} />
+                        <span
+                          className={cn("h-1.5 w-1.5 rounded-full", s.dot, picture && "bg-[#C9B8FF]")}
+                        />
                         {statusWithPermission(s.label, bio?.permission_hours)}
                       </div>
                     )}

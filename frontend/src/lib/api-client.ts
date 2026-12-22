@@ -31,13 +31,16 @@ export class AppError extends Error {
 
 interface RequestOptions {
   method?: string;
+  /** Sent as JSON, except FormData (a file upload), which is sent as it is. */
   body?: unknown;
   signal?: AbortSignal;
 }
 
 async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const token = getToken();
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const form = opts.body instanceof FormData ? opts.body : null;
+  // For a form the browser writes this header itself, with the part boundary.
+  const headers: Record<string, string> = form ? {} : { "Content-Type": "application/json" };
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   let res: Response;
@@ -45,7 +48,7 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     res = await fetch(`${env.apiBaseUrl}${path}`, {
       method: opts.method ?? "GET",
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
       signal: opts.signal,
       cache: "no-store",
     });
