@@ -68,3 +68,6 @@ connectors/easytime/*.lock
 
 # Subagent-driven-development scratch workspaces (ledgers, briefs, reports).
 .superpowers/
+
+# Local holiday pictures kept for upload - not part of the app.
+/calendar arts/
