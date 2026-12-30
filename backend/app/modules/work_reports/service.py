@@ -427,6 +427,7 @@ def _decorate(
         r.can_self_edit = (
             me is not None
             and r.employee_id == me.id
+            and me.submits_reports
             and r.status == WorkReportStatus.submitted
             and (
                 auto_report_author_editable(r)
@@ -596,6 +597,18 @@ def _author_employee(db: Session, actor: User) -> Employee:
             "validation_error", "You don't have an employee profile to file a report.", 422
         )
     return me
+
+
+def _assert_submits_reports(me: Employee) -> None:
+    """Attendance-only employees (migration 0093) cannot create, edit, submit or
+    reopen a report. Reading and deleting their own old drafts stays open."""
+    if not me.submits_reports:
+        raise AppError(
+            "forbidden",
+            "Your account is set up for attendance only, so work reports are "
+            "turned off. Contact your project manager if you need to file one.",
+            403,
+        )
 
 
 def _team_ids(manager_employee_id: uuid.UUID):
@@ -2202,6 +2215,7 @@ def create_work_report(
     db: Session, actor: User, data: WorkReportCreate
 ) -> DailyWorkReport:
     me = _author_employee(db, actor)
+    _assert_submits_reports(me)
     _validate_report_date(data.report_date)
 
     if db.execute(
@@ -2296,6 +2310,7 @@ def update_work_report(
 ) -> DailyWorkReport:
     report = _fetch(db, report_id)
     me = _assert_author(db, actor, report)
+    _assert_submits_reports(me)
     # A submitted report is normally locked. Two exceptions, both of which reopen
     # the report to draft below rather than mutating it in place:
     #
@@ -2681,7 +2696,7 @@ def submit_work_report(
     db: Session, actor: User, report_id: uuid.UUID
 ) -> DailyWorkReport:
     report = _fetch(db, report_id)
-    _assert_author(db, actor, report)
+    _assert_submits_reports(_assert_author(db, actor, report))
     if report.status not in _EDITABLE:
         raise AppError(
             "validation_error", "Only draft or rejected reports can be submitted.", 422
@@ -2885,6 +2900,7 @@ def request_edit_work_report(
     editing, with a reason explaining why the edit is needed."""
     report = _fetch(db, report_id)
     author = _assert_author(db, actor, report)
+    _assert_submits_reports(author)
     if report.status != WorkReportStatus.submitted:
         raise AppError(
             "validation_error",

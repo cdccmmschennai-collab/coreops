@@ -34,7 +34,7 @@ export function WorkReportsView({ title = "Reports" }: { title?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { role, employee, employeeId } = useAuth();
+  const { role, employee, employeeId, submitsReports } = useAuth();
   const isManager = isManagerial(role);
   // Report scope for `employee`-role users: Project Heads get their headed
   // projects (whole-project access), Activity Leads the exact activities they
@@ -45,7 +45,7 @@ export function WorkReportsView({ title = "Reports" }: { title?: string }) {
   const isProjectHead = !isManager && scope?.is_project_head === true;
   const isActivityLead = !isManager && scope?.is_activity_lead === true;
   const showEmployeeFilter = isManager || isProjectHead || isActivityLead;
-  const canCreate = can(role, "report.submit");
+  const canCreate = can(role, "report.submit") && submitsReports;
 
   const { items: orgEmployees } = useEmployeeOptions();
   const employeeOptions: EmployeeFilterOption[] = React.useMemo(() => {

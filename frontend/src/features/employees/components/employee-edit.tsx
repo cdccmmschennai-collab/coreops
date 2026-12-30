@@ -48,6 +48,7 @@ export function EmployeeEdit({ id }: { id: string }) {
     manager_id: emp.manager_id ?? "",
     office_id: emp.office_id ?? "",
     user_id: emp.user_id ?? "",
+    submits_reports: emp.submits_reports,
   };
 
   return (

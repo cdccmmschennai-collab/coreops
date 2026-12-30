@@ -29,6 +29,7 @@ export const employeeFormSchema = z.object({
   manager_id: z.string(),
   office_id: z.string(),
   user_id: z.string(),
+  submits_reports: z.boolean(),
 });
 
 export type EmployeeFormValues = z.infer<typeof employeeFormSchema>;
@@ -46,6 +47,7 @@ export const EMPTY_EMPLOYEE_FORM: EmployeeFormValues = {
   manager_id: "",
   office_id: "",
   user_id: "",
+  submits_reports: true,
 };
 
 const orNull = (v: string): string | null => (v.trim() === "" ? null : v.trim());
@@ -64,6 +66,7 @@ export function toCreateBody(v: EmployeeFormValues): EmployeeCreateBody {
     manager_id: orNull(v.manager_id),
     office_id: orNull(v.office_id),
     user_id: orNull(v.user_id),
+    submits_reports: v.submits_reports,
   };
 }
 
@@ -80,5 +83,6 @@ export function toUpdateBody(v: EmployeeFormValues): EmployeeUpdateBody {
     date_of_joining: orNull(v.date_of_joining),
     manager_id: orNull(v.manager_id),
     office_id: orNull(v.office_id),
+    submits_reports: v.submits_reports,
   };
 }

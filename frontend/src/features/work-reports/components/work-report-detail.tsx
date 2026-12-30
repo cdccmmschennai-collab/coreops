@@ -170,7 +170,7 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
 
 export function WorkReportDetail({ id }: { id: string }) {
   const router = useRouter();
-  const { role, employeeId } = useAuth();
+  const { role, employeeId, submitsReports } = useAuth();
 
   const query = useWorkReport(id);
   const report = query.data;
@@ -286,7 +286,7 @@ export function WorkReportDetail({ id }: { id: string }) {
 
   const actions = (
     <>
-      {canAuthorAct && isEditable && (
+      {canAuthorAct && submitsReports && isEditable && (
         <>
           <Button variant="secondary" asChild>
             <Link href={`/work-reports/${report.id}/edit`} replace>
@@ -318,7 +318,7 @@ export function WorkReportDetail({ id }: { id: string }) {
       )}
       {/* Author of a locked (submitted) report can request edit access — unless
           they're the Project Head, who edits directly (above). */}
-      {canAuthorAct && isSubmitted && !editRequested && !canSelfEdit && (
+      {canAuthorAct && submitsReports && isSubmitted && !editRequested && !canSelfEdit && (
         <Button variant="secondary" onClick={() => setRequestEditOpen(true)}>
           <KeyRound className="h-4 w-4" />
           Request edit

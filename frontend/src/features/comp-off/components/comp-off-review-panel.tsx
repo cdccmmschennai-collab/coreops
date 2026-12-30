@@ -187,7 +187,7 @@ export function CompOffReviewPanel({ viewer }: { viewer: CompOffViewer }) {
                         {action.type === "approve" && (
                           <p className="mb-2 text-sm text-muted-foreground">
                             Approving marks {formatShortDate(req.off_date)} as Comp off in
-                            attendance. The server checks the work report for{" "}
+                            attendance. The server checks the proof of work for{" "}
                             {formatShortDate(req.worked_date)} again before it does.
                           </p>
                         )}

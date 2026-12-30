@@ -4397,6 +4397,11 @@ export interface components {
             date_of_joining?: string | null;
             /** @default active */
             status: components["schemas"]["EmployeeStatus"];
+            /**
+             * Submits Reports
+             * @default true
+             */
+            submits_reports: boolean;
         };
         /** EmployeeMappingCreate */
         EmployeeMappingCreate: {
@@ -4494,6 +4499,8 @@ export interface components {
             /** Date Of Joining */
             date_of_joining?: string | null;
             status: components["schemas"]["EmployeeStatus"];
+            /** Submits Reports */
+            submits_reports: boolean;
             /**
              * Created At
              * Format: date-time
@@ -4606,6 +4613,8 @@ export interface components {
             /** Date Of Joining */
             date_of_joining?: string | null;
             status: components["schemas"]["EmployeeStatus"];
+            /** Submits Reports */
+            submits_reports: boolean;
         };
         /**
          * EmployeeStatus
@@ -4637,6 +4646,11 @@ export interface components {
             /** Date Of Joining */
             date_of_joining?: string | null;
             status?: components["schemas"]["EmployeeStatus"] | null;
+            /**
+             * Submits Reports
+             * @default true
+             */
+            submits_reports: boolean;
         };
         /** EmployeesPerformancePageOut */
         EmployeesPerformancePageOut: {

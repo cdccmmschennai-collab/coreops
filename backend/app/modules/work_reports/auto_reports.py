@@ -508,6 +508,9 @@ def report_submitters(db: Session, target: date) -> list[Employee]:
       joining date        a day before the employee joined was never owed, which
                           is the reminder's `_owes_report` rule expressed as SQL.
                           A missing joining date means no clamp.
+      submits_reports     an attendance-only employee files no reports, so none
+                          is generated for them either; the reminder drops them
+                          by the same column.
 
     Deliberately NOT filtered by `reporting_pm_id`: the reminder needs a PM
     because it emails one, and this job emails nobody. An employee between PMs
@@ -522,6 +525,7 @@ def report_submitters(db: Session, target: date) -> list[Employee]:
             .where(
                 Employee.status == EmployeeStatus.active,
                 Employee.deleted_at.is_(None),
+                Employee.submits_reports.is_(True),
                 or_(
                     Employee.user_id.is_(None),
                     Employee.user_id.notin_(pm_user_ids),

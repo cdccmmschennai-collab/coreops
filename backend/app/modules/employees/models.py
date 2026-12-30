@@ -8,6 +8,7 @@ import uuid
 from datetime import date
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     Enum as SAEnum,
@@ -62,6 +63,11 @@ class Employee(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
         ),
         nullable=False,
         server_default=EmployeeStatus.active.value,
+    )
+    # False = attendance only: uses attendance and requests, never owes or files a
+    # daily work report (migration 0093).
+    submits_reports: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)

@@ -14,7 +14,15 @@ export function RequireCapability({
   capability: Capability;
   children: React.ReactNode;
 }) {
-  const { role } = useAuth();
+  const { role, submitsReports } = useAuth();
+  if (capability === "report.submit" && !submitsReports) {
+    return (
+      <ErrorState
+        title="Work reports are turned off"
+        message="Your account is set up for attendance only. Contact your project manager if you need to file a report."
+      />
+    );
+  }
   if (!can(role, capability)) {
     return (
       <ErrorState

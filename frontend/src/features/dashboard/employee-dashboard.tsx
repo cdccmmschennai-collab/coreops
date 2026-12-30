@@ -48,7 +48,9 @@ function ProjectDot({ i }: { i: number }) {
 
 export function EmployeeDashboard() {
   const router = useRouter();
-  const { user, employee, employeeId } = useAuth();
+  // Attendance-only employees get the SAME page; only the ways to start a new
+  // report are left out.
+  const { user, employee, employeeId, submitsReports } = useAuth();
 
   const { data: scope } = useReportScope();
   const isProjectHead = scope?.is_project_head === true;
@@ -95,16 +97,18 @@ export function EmployeeDashboard() {
     <>
       <PageHeader
         title={`${greeting()}, ${displayName}`}
-        subtitle={`${new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${weekStart === today ? "No reports due" : "Track your work below"}`}
+        subtitle={`${new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${submitsReports && weekStart === today ? "No reports due" : "Track your work below"}`}
         actions={
           <div className="flex items-center gap-2">
             <BenchmarkGuideButton />
-            <Button asChild>
-              <Link href="/work-reports/new">
-                <Plus className="h-4 w-4" />
-                New report
-              </Link>
-            </Button>
+            {submitsReports && (
+              <Button asChild>
+                <Link href="/work-reports/new">
+                  <Plus className="h-4 w-4" />
+                  New report
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
@@ -195,9 +199,11 @@ export function EmployeeDashboard() {
                   <TableRow>
                     <TableCell colSpan={3} className="py-8 text-center text-sm text-muted-foreground">
                       No work reports yet.{" "}
-                      <Link href="/work-reports/new" className="text-primary hover:underline">
-                        Create your first report
-                      </Link>
+                      {submitsReports && (
+                        <Link href="/work-reports/new" className="text-primary hover:underline">
+                          Create your first report
+                        </Link>
+                      )}
                     </TableCell>
                   </TableRow>
                 )}
@@ -254,11 +260,13 @@ export function EmployeeDashboard() {
             </CardHeader>
             <CardContent className="p-4">
               <div className="flex flex-col gap-2">
-                <Button asChild className="justify-start" variant="secondary">
-                  <Link href="/work-reports/new">
-                    <Plus className="h-4 w-4" /> New work report
-                  </Link>
-                </Button>
+                {submitsReports && (
+                  <Button asChild className="justify-start" variant="secondary">
+                    <Link href="/work-reports/new">
+                      <Plus className="h-4 w-4" /> New work report
+                    </Link>
+                  </Button>
+                )}
                 <Button asChild className="justify-start" variant="secondary">
                   <Link href="/attendance"><ArrowRight className="h-4 w-4" /> View attendance</Link>
                 </Button>

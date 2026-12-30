@@ -179,6 +179,12 @@ export function EmployeeDetail({ id }: { id: string }) {
             <Row label="Join date" value={emp.date_of_joining ?? "—"} />
             <Row label="Office" value={officeName ?? "—"} />
             <Row label="Status" value={<StatusBadge status={emp.status} />} />
+            <Row
+              label="Daily work reports"
+              value={
+                emp.submits_reports ? "Required" : <Badge variant="neutral">Attendance only</Badge>
+              }
+            />
           </CardContent>
         </Card>
 

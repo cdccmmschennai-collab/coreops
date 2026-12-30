@@ -34,6 +34,8 @@ export interface EmployeeProfile {
   office_name: string | null;
   date_of_joining: string | null;
   status: EmployeeStatus;
+  /** False = attendance only: never owes or files a daily work report. */
+  submits_reports: boolean;
 }
 
 export interface Me {

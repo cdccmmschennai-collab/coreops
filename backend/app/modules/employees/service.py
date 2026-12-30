@@ -70,6 +70,7 @@ def build_profile(db: Session, emp: Employee) -> EmployeeProfile:
         office_name=office_name,
         date_of_joining=emp.date_of_joining,
         status=emp.status,
+        submits_reports=emp.submits_reports,
     )
 
 

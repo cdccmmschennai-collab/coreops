@@ -17,6 +17,9 @@ interface AuthContextValue {
   role: Role | undefined;
   employee: EmployeeProfile | null;
   employeeId: string | null;
+  /** False only for an attendance-only employee: hide everything about filing
+   *  their own work reports. The API enforces the same rule. */
+  submitsReports: boolean;
   login: (accessToken: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -79,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: user?.role,
     employee: meQuery.data?.employee ?? null,
     employeeId: meQuery.data?.employee_id ?? null,
+    submitsReports: meQuery.data?.employee?.submits_reports !== false,
     login,
     logout,
   };

@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useOffices } from "@/features/offices/hooks";
 import { useUsers } from "@/features/users/hooks";
 import { AppError } from "@/lib/api-client";
@@ -302,6 +303,28 @@ export function EmployeeForm({ mode, defaultValues, employeeId }: EmployeeFormPr
                         ))}
                       </SelectContent>
                     </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {/* Stored as `submits_reports`; shown inverted, so ON = attendance only. */}
+              <FormField
+                control={form.control}
+                name="submits_reports"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Attendance only</FormLabel>
+                    <div className="flex min-h-10 items-center gap-3">
+                      <FormControl>
+                        <Switch
+                          checked={!field.value}
+                          onCheckedChange={(on) => field.onChange(!on)}
+                        />
+                      </FormControl>
+                      <span className="text-xs text-muted-foreground">
+                        No work reports, and left out of the missing reports email.
+                      </span>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}

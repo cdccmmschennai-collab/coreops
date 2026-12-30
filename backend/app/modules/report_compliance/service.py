@@ -178,10 +178,11 @@ def _attendance_work_fraction(
 
 def employee_compliance(db: Session, actor: User) -> dict:
     """Own compliance snapshot. Users without an employee profile (or who never
-    have attendance) simply see an all-clear result."""
+    have attendance) simply see an all-clear result, and so do attendance-only
+    employees: they owe no report, so nothing may prompt them for one."""
     me = _current_employee(db, actor)
     today = _today()
-    if me is None:
+    if me is None or not me.submits_reports:
         return {
             "has_attendance_today": False,
             "has_report_today": False,

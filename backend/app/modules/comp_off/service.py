@@ -16,6 +16,10 @@ worked_date
     report has zero task rows, so it is never evidence on its own; an employee
     who edits it to record real work and resubmits it does qualify, because the
     task rows are then persisted on their own report. A draft is not evidence.
+    An ATTENDANCE-ONLY employee (`employees.submits_reports` false) cannot file
+    that report, so for them a day the biometric device settled as Present is
+    evidence too - the verdict their own calendar shows. A single punch or a
+    short day settles nothing and is not evidence.
   - not ruled Leave / Absent / Comp-off in attendance (a PM decision that the
     employee did not work that day).
 
@@ -77,6 +81,7 @@ from app.modules.attendance import service as attendance_service
 from app.modules.attendance.models import AttendanceRecord, AttendanceStatus
 from app.modules.audit.constants import AuditAction, EntityType
 from app.modules.audit.service import record_audit
+from app.modules.biometric.service import settled_present_days
 from app.modules.calendar.working_days import is_working_day, load_calendar_overrides
 from app.modules.comp_off.models import (
     LIVE_COMP_OFF_STATUSES,
@@ -232,6 +237,17 @@ def _assert_worked_date_eligible(db: Session, employee_id: uuid.UUID, worked: da
         .limit(1)
     ).scalar_one_or_none()
     if evidence is None:
+        emp = db.get(Employee, employee_id)
+        if emp is not None and not emp.submits_reports:
+            if settled_present_days(
+                db, employee_id=employee_id, date_from=worked, date_to=worked
+            ):
+                return
+            raise _invalid(
+                f"No full day of biometric attendance exists for {_long_date(worked)}. "
+                "Punches showing a full day worked are needed before a comp off "
+                "can be requested."
+            )
         raise _invalid(
             f"No submitted work report with project activities exists for "
             f"{_long_date(worked)}. The work report for the day worked must be "

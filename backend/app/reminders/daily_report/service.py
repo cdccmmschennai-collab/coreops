@@ -25,7 +25,8 @@ Employees whose linked user account has the global ``project_manager`` role are
 never treated as report submitters: they are excluded here, in the data layer, so
 that every downstream count (``employees_checked``, ``total_missing``, the email
 table, and the CSV) agrees. PMs still *receive* reminders for the employees who
-report to them.
+report to them. Attendance-only employees (``employees.submits_reports`` false)
+are excluded in the same place, for the same reason.
 """
 from __future__ import annotations
 
@@ -194,6 +195,8 @@ class DailyReportReminderService:
                 Employee.reporting_pm_id.in_(pm_ids),
                 Employee.status == EmployeeStatus.active,
                 Employee.deleted_at.is_(None),
+                # Attendance-only employees never owe a report.
+                Employee.submits_reports.is_(True),
                 # An employee with no login cannot be a PM; ``NOT IN`` alone would
                 # discard those rows because NULL NOT IN (...) is NULL.
                 or_(

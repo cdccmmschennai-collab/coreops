@@ -29,6 +29,7 @@ class EmployeeOut(BaseModel):
     office_id: uuid.UUID | None = None
     date_of_joining: date | None = None
     status: EmployeeStatus
+    submits_reports: bool
     created_at: datetime
 
 
@@ -47,6 +48,7 @@ class EmployeeCreate(BaseModel):
     office_id: uuid.UUID | None = None
     date_of_joining: date | None = None
     status: EmployeeStatus = EmployeeStatus.active
+    submits_reports: bool = True
 
 
 class EmployeeUpdate(BaseModel):
@@ -62,6 +64,9 @@ class EmployeeUpdate(BaseModel):
     office_id: uuid.UUID | None = None
     date_of_joining: date | None = None
     status: EmployeeStatus | None = None
+    # Not nullable, so an explicit null is a 422. Omitting it changes nothing:
+    # the service applies only the fields that were sent.
+    submits_reports: bool = True
 
 
 class EmployeePage(BaseModel):
@@ -122,3 +127,4 @@ class EmployeeProfile(BaseModel):
     office_name: str | None = None
     date_of_joining: date | None = None
     status: EmployeeStatus
+    submits_reports: bool
