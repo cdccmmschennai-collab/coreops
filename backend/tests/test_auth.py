@@ -1,4 +1,6 @@
 ﻿"""API tests for the auth flow (login, logout, me) + throttling."""
+from app.core.config import settings
+from app.core.redis import get_redis
 from app.modules.users.models import UserRole
 
 
@@ -9,7 +11,7 @@ def test_login_success_returns_token(client, make_user):
     body = res.json()
     assert body["token_type"] == "bearer"
     assert body["access_token"]
-    assert body["expires_in"] == 3600
+    assert body["expires_in"] == settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
 
 
 def test_login_wrong_password_401(client, make_user):
@@ -61,6 +63,46 @@ def test_logout_revokes_token(client, auth_header):
     assert client.post("/api/v1/auth/logout", headers=headers).status_code == 204
     # token is now denylisted
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
+# --- idle timeout ----------------------------------------------------------
+
+def _session_key() -> str:
+    (key,) = get_redis().keys("session:*")
+    return key
+
+
+def test_ordinary_requests_do_not_extend_the_idle_timeout(client, auth_header):
+    headers = auth_header("idle@example.com")
+    key = _session_key()
+    assert get_redis().ttl(key) > settings.SESSION_IDLE_TIMEOUT_MINUTES * 60 - 10
+    get_redis().expire(key, 50)
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
+    assert get_redis().ttl(key) <= 50
+
+
+def test_heartbeat_restarts_the_idle_timeout(client, auth_header):
+    headers = auth_header("idle@example.com")
+    key = _session_key()
+    get_redis().expire(key, 50)
+    res = client.post("/api/v1/auth/heartbeat", headers=headers)
+    assert res.status_code == 200, res.text
+    idle = settings.SESSION_IDLE_TIMEOUT_MINUTES * 60
+    assert res.json()["idle_timeout_seconds"] == idle
+    assert 0 < res.json()["expires_in"] <= settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    assert get_redis().ttl(key) > idle - 10
+
+
+def test_idle_session_is_rejected_and_cannot_be_revived(client, auth_header):
+    headers = auth_header("idle@example.com")
+    get_redis().delete(_session_key())  # what Redis does when the time runs out
+    for res in (
+        client.get("/api/v1/auth/me", headers=headers),
+        client.post("/api/v1/auth/heartbeat", headers=headers),
+        client.get("/api/v1/auth/me", headers=headers),
+    ):
+        assert res.status_code == 401
+        assert res.json()["error"]["code"] == "session_idle"
 
 
 def test_login_throttled_after_repeated_failures(client, make_user):

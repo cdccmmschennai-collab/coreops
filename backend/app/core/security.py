@@ -18,6 +18,7 @@ _BCRYPT_ROUNDS = 12
 _MAX_PASSWORD_BYTES = 72  # bcrypt hard limit
 _ALGORITHM = "HS256"
 _DENY_PREFIX = "denylist:"
+_SESSION_PREFIX = "session:"
 
 
 class TokenError(Exception):
@@ -71,3 +72,24 @@ def revoke_token(jti: str, exp_ts: int) -> None:
 
 def is_revoked(jti: str) -> bool:
     return get_redis().exists(f"{_DENY_PREFIX}{jti}") == 1
+
+
+# ---------- Idle timeout ---------------------------------------------------
+# One Redis key per token, expiring after SESSION_IDLE_TIMEOUT_MINUTES. Key
+# gone means the session went idle.
+def _idle_seconds() -> int:
+    return settings.SESSION_IDLE_TIMEOUT_MINUTES * 60
+
+
+def start_session(jti: str) -> None:
+    get_redis().setex(f"{_SESSION_PREFIX}{jti}", _idle_seconds(), "1")
+
+
+def touch_session(jti: str) -> bool:
+    """Restart the idle countdown. False when the session is already gone:
+    EXPIRE never recreates a key, so an idle session cannot be revived."""
+    return bool(get_redis().expire(f"{_SESSION_PREFIX}{jti}", _idle_seconds()))
+
+
+def is_session_alive(jti: str) -> bool:
+    return get_redis().exists(f"{_SESSION_PREFIX}{jti}") == 1

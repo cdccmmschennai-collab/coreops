@@ -22,6 +22,7 @@ import { authApi } from "@/features/auth/api";
 import { useAuth } from "@/features/auth/auth-provider";
 import { loginSchema, type LoginInput } from "@/features/auth/schemas";
 import { AppError } from "@/lib/api-client";
+import { takeIdleNotice } from "@/lib/auth-storage";
 import type { TokenResponse } from "@/types/api";
 
 type LoginCandidate = { employee_code: string; name: string };
@@ -41,6 +42,11 @@ export function LoginForm() {
     resolver: zodResolver(loginSchema),
     defaultValues: { identifier: "", password: "" },
   });
+
+  const [idleNotice, setIdleNotice] = React.useState(false);
+  React.useEffect(() => {
+    if (takeIdleNotice()) setIdleNotice(true);
+  }, []);
 
   // Already signed in → leave the login page.
   React.useEffect(() => {
@@ -94,6 +100,15 @@ export function LoginForm() {
           Submit daily reports, track projects, and review your team.
         </p>
       </div>
+
+      {idleNotice && !formError && (
+        <div
+          role="status"
+          className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
+        >
+          You were signed out because of inactivity. Please sign in again.
+        </div>
+      )}
 
       {formError && (
         <div

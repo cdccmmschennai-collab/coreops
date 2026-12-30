@@ -28,6 +28,12 @@ class TokenResponse(BaseModel):
     expires_in: int
 
 
+class SessionStatus(BaseModel):
+    """Seconds, not timestamps, so a wrong client clock does not matter."""
+    idle_timeout_seconds: int
+    expires_in: int  # left until the hard maximum
+
+
 class ChangePasswordRequest(BaseModel):
     """Self-service password change. Confirm-new is validated client-side."""
     current_password: str = Field(min_length=1)

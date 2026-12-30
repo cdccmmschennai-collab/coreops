@@ -11,7 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import TokenError, decode_token, is_revoked
+from app.core.security import TokenError, decode_token, is_revoked, is_session_alive
 from app.modules.users.models import User, UserRole
 from app.shared.errors import AppError
 
@@ -31,6 +31,8 @@ def get_current_claims(
         raise AppError("unauthorized", "Invalid or expired token.", 401)
     if is_revoked(claims.get("jti", "")):
         raise AppError("unauthorized", "Token has been revoked.", 401)
+    if not is_session_alive(claims.get("jti", "")):
+        raise AppError("session_idle", "Signed out due to inactivity.", 401)
     return claims
 
 

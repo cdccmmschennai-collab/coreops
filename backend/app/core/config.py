@@ -15,7 +15,7 @@ nothing else names the product.
 """
 from functools import lru_cache
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _INSECURE_SECRET_DEFAULT = "change-me-in-production"
@@ -41,7 +41,13 @@ class Settings(BaseSettings):
 
     # Security (consumed from V1 — Authentication)
     SECRET_KEY: str = "change-me-in-production"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    # Two limits, whichever is reached first ends the session:
+    #   - ACCESS_TOKEN_EXPIRE_MINUTES: hard maximum, counted from login.
+    #   - SESSION_IDLE_TIMEOUT_MINUTES: time without real user input. Only
+    #     POST /auth/heartbeat extends it; ordinary API calls do not, because
+    #     the web app polls in the background and would never go idle.
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=600, gt=0)
+    SESSION_IDLE_TIMEOUT_MINUTES: int = Field(default=120, gt=0)
 
     # Datastores.
     # Defaults target a HOST-run backend reaching the docker-published ports

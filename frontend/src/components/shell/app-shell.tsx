@@ -7,6 +7,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { useSidebar } from "@/components/shell/sidebar-provider";
 import { TopNav } from "@/components/shell/top-nav";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SessionGuard } from "@/features/auth/session-guard";
 import { ComplianceGate } from "@/features/report-compliance/components/compliance-gate";
 
 const EXPANDED_WIDTH = "240px";
@@ -27,6 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={300}>
+      <SessionGuard />
       <div
         className="min-h-screen transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none md:grid md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]"
         style={{ "--sidebar-width": collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH } as React.CSSProperties}

@@ -50,6 +50,11 @@ export interface TokenResponse {
   expires_in: number;
 }
 
+export interface SessionStatus {
+  idle_timeout_seconds: number;
+  expires_in: number; // seconds left until the hard maximum
+}
+
 export interface ChangePasswordBody {
   current_password: string;
   new_password: string;

@@ -1,10 +1,13 @@
 """Auth endpoints: login, logout, current user (per openapi-v1.yaml)."""
+import time
+
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_current_claims, get_current_user
-from app.core.security import revoke_token
+from app.core.security import revoke_token, touch_session
 from app.modules.audit import service as audit
 from app.modules.audit.constants import AuditAction, EntityType
 from app.modules.auth import service
@@ -14,9 +17,11 @@ from app.modules.users.schemas import (
     ChangePasswordRequest,
     LoginRequest,
     Me,
+    SessionStatus,
     TokenResponse,
     UserOut,
 )
+from app.shared.errors import AppError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -44,6 +49,18 @@ def logout(
         commit=True,
     )
     return Response(status_code=204)
+
+
+@router.post("/heartbeat", response_model=SessionStatus)
+def heartbeat(claims: dict = Depends(get_current_claims)) -> SessionStatus:
+    """Restart the idle countdown. The web app calls this only on real user
+    input (mouse, keyboard, touch), never from a background poll."""
+    if not touch_session(claims["jti"]):
+        raise AppError("session_idle", "Signed out due to inactivity.", 401)
+    return SessionStatus(
+        idle_timeout_seconds=settings.SESSION_IDLE_TIMEOUT_MINUTES * 60,
+        expires_in=max(0, claims["exp"] - int(time.time())),
+    )
 
 
 @router.post("/change-password", status_code=204)

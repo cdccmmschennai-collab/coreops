@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { clearToken, getToken, setToken } from "@/lib/auth-storage";
+import { clearToken, getToken, setLastActivity, setToken } from "@/lib/auth-storage";
 import { resetLoginBanners } from "@/lib/login-banners";
 import type { EmployeeProfile, Role, User } from "@/types/api";
 
@@ -48,6 +48,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = React.useCallback(
     async (accessToken: string) => {
       resetLoginBanners();
+      // Before the token: another open tab must not see the new session with
+      // the old session's activity time and sign it out as idle.
+      setLastActivity(Date.now());
       setToken(accessToken);
       setTokenState(accessToken);
       await queryClient.invalidateQueries({ queryKey: AUTH_ME_KEY });

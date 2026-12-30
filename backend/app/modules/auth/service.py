@@ -15,7 +15,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.redis import get_redis
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    decode_token,
+    hash_password,
+    start_session,
+    verify_password,
+)
 from app.modules.audit import service as audit
 from app.modules.audit.constants import AuditAction, EntityType, STATUS_FAILURE
 from app.modules.employees.models import Employee
@@ -162,7 +168,9 @@ def authenticate(db: Session, identifier: str, password: str, ip: str) -> tuple[
     )
     db.commit()
 
-    return create_access_token(user_id=str(user.id), role=user.role.value)
+    token, expires_in = create_access_token(user_id=str(user.id), role=user.role.value)
+    start_session(decode_token(token)["jti"])
+    return token, expires_in
 
 
 def change_password(
